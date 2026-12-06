@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>300 DPI Card Renderer</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/5.5.0/js-yaml.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.43.3/ace.js"></script>
+<script src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src = "geometron.js"></script>
+  <script src="php.js"></script>
+  <link href="data:image/x-icon;base64,AAABAAEAEBAQAAEABAAoAQAAFgAAACgAAAAQAAAAIAAAAAEABAAAAAAAgAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/4AAEACAABf+gAAX/oAAF/6AABf+gAAX/oAAF/6AABf+gAAX/oAAF/6AABf+gAAQAIAAH/+AAAAAAAA" rel="icon" type="image/x-icon">
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
+    canvas { border: 1px solid #999; background: #fff; display: block; margin: 16px 0; }
+    button { padding: 10px 18px; font-size: 16px; cursor: pointer; }
+    #maineditor{
+        width:calc(50vw - 2em);
+        position:absolute;
+        bottom:1em;
+        top:1em;
+        right:1em;
+    }
+    #cardCanvas{
+        position:absolute;
+        left:10px;
+        top:10px;
+    }
+    #downloadBtn{
+        position:absolute;
+        top:300px;
+        left:calc(50vw - 17em);
+    }
+
+  </style>
+</head>
+<body>
+    
+  <canvas id="cardCanvas"></canvas>
+  <button id="downloadBtn" disabled>Rendering...</button>
+  <div id="maineditor" contenteditable="true" spellcheck="false"></div>
+
+  <script>
+
+editor = ace.edit("maineditor");
+editor.setTheme("ace/theme/github");
+editor.getSession().setMode("ace/mode/yaml");
+editor.getSession().setUseWrapMode(true);
+editor.$blockScrolling = Infinity;
+editor.setOption("useWorker", false);
+
+currentFile = "front.yaml";
+
+
+
+
+load_file("front.yaml").then(
+    front => {
+        editor.setValue(front);
+        renderCard(front).catch(console.error);
+    }
+);
+
+
+
+document.getElementById("maineditor").onkeyup = function(){
+    data = encodeURIComponent(editor.getSession().getValue());
+    save_file("front.yaml",data);
+}
+
+
+
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
+    img.src = url;
+  });
+}
+
+async function setPngDpi(blob, dpi = 300) {
+  const ppm = Math.round(dpi / 0.0254); // 300 DPI = 11811 pixels per meter
+  const buffer = await blob.arrayBuffer();
+  const data = new Uint8Array(buffer);
+
+  const physChunk = new Uint8Array(21);
+  const view = new DataView(physChunk.buffer);
+  view.setUint32(0, 9);
+  physChunk.set([0x70, 0x48, 0x59, 0x73], 4); // "pHYs"
+  view.setUint32(8, ppm);
+  view.setUint32(12, ppm);
+  view.setUint8(16, 1); // unit = 1 (meters)
+
+  let crc = 0xffffffff;
+  for (let i = 4; i < 17; i++) {
+    crc ^= physChunk[i];
+    for (let k = 0; k < 8; k++) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  view.setUint32(17, (crc ^ 0xffffffff) >>> 0);
+
+  const output = new Uint8Array(data.length + 21);
+  output.set(data.subarray(0, 33), 0);
+  output.set(physChunk, 33);
+  output.set(data.subarray(33), 54);
+
+  return new Blob([output], { type: 'image/png' });
+}
+
+
+async function renderCard(front) {
+  const config = jsyaml.load(front);
+
+  const dpi = config.dpi || 300;
+  const toPx = (inches) => Math.round(inches * dpi);
+
+  const canvas = document.getElementById('cardCanvas');
+  
+
+  if(config.orientation == "landscape"){
+      canvas.width = toPx(config.width);   // 1013 px
+      canvas.height = toPx(config.height); // 638 px
+  }
+  else{
+      canvas.width = toPx(config.height);   // 1013 px
+      canvas.height = toPx(config.width); // 638 px
+  }
+
+  if(config.orientation == "landscape"){
+    // Scale preview down on screen to 96 DPI
+      canvas.style.width = `${config.width * 96}px`;
+      canvas.style.height = `${config.height * 96}px`;
+  }
+  else{
+    // Scale preview down on screen to 96 DPI
+      canvas.style.width = `${config.height * 96}px`;
+      canvas.style.height = `${config.width * 96}px`;
+  }
+  
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = config.backgroundColor;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (const obj of config.objects) {
+    if (obj.type === 'text') {
+      const weight = obj.font_weight || 'normal';
+      const family = obj.font || 'Arial';
+      const sizePx = toPx(obj.font_size || 0.15);
+
+      ctx.font = `${weight} ${sizePx}px ${family}`;
+      ctx.fillStyle = obj.color || '#000000';
+      ctx.textBaseline = obj.textBaseline || 'alphabetic';
+      ctx.textAlign = obj.textAlign || 'left';
+
+      ctx.fillText(obj.text, toPx(obj.x), toPx(obj.y));
+    } else if (obj.type === 'image') {
+      const img = await loadImage(obj.url);
+      const wPx = toPx(obj.w);
+      const hPx = obj.h ? toPx(obj.h) : Math.round(wPx * (img.naturalHeight / img.naturalWidth));
+
+      ctx.drawImage(img, toPx(obj.x), toPx(obj.y), wPx, hPx);
+    }
+    else if (obj.type === 'qrcode') {
+
+        var newdiv = document.createElement("div");
+        qrcode = new QRCode(newdiv, {
+        	text: obj.url,
+        	width: toPx(obj.w),
+        	height: toPx(obj.w),
+        	colorDark : "#000000",
+        	colorLight : "#ffffff",
+        	correctLevel : QRCode.CorrectLevel.H
+        });    
+        qrcodecanvas = newdiv.querySelector("canvas");
+        ctx.drawImage(qrcodecanvas, toPx(obj.x), toPx(obj.y),toPx(obj.w),toPx(obj.w));
+
+    }
+    else if (obj.type === 'geometron') {
+        var newdiv = document.createElement("div");
+        var newcan = document.createElement("canvas");
+        newdiv.appendChild(newcan);
+        newgvm = new GVM(newcan,toPx(obj.w),toPx(obj.w));
+        newgvm.importbytecode(hypercube);
+        newgvm.style.line0  = obj.linewidth;
+        newgvm.style.color0 = obj.color;
+        newgvm.style.fill0 = obj.color;
+        newgvm.unit = 0.4*toPx(obj.w);
+        newgvm.x0 = 0.5*toPx(obj.w);
+        newgvm.y0 = 0.5*toPx(obj.w);
+        newgvm.drawGlyph(obj.glyph);
+        geometroncanvas = newdiv.querySelector("canvas");
+        ctx.drawImage(geometroncanvas, toPx(obj.x), toPx(obj.y),toPx(obj.w),toPx(obj.w));
+    }    
+  }
+
+  const btn = document.getElementById('downloadBtn');
+  btn.textContent = 'Download sticker.png [300 DPI]';
+  btn.disabled = false;
+
+  btn.onclick = () => {
+    canvas.toBlob(async (rawBlob) => {
+      const dpiBlob = await setPngDpi(rawBlob, dpi);
+      const url = URL.createObjectURL(dpiBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sticker.png';
+      a.click();
+      URL.revokeObjectURL(url);
+    }, 'image/png');
+  };
+
+}
+
+  </script>
+</body>
+</html>

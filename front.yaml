@@ -1,0 +1,65 @@
+width: 4
+height: 6
+units: inches
+medium: plastic credit card
+dpi: 300
+orientation: landscape
+backgroundColor: 'white'
+objects:
+  -
+    type: text
+    text: QUANTUM TACO BELL LABS
+    font: Arial
+    font_weight: bold
+    textBaseline: alphabetic
+    textAlign: center
+    x: 1.7
+    y: 1.5
+    font_size: 0.15
+    color: black
+  -
+    type: text
+    text: self replicating media
+    font: Arial
+    font_weight: bold
+    textBaseline: alphabetic
+    textAlign: left
+    x: 0.9
+    y: 1.8
+    font_size: 0.15
+    color: black
+  -
+    type: image
+    url: https://upload.wikimedia.org/wikipedia/commons/e/ed/Bell_System_hires_1969_logo_blue.svg
+    x: 0.125
+    y: 0.25
+    w: 0.95
+  -
+    type: image
+    url: https://upload.wikimedia.org/wikipedia/en/b/b7/Taco_Bell_2023.svg
+    x: 2.3
+    y: 0.25
+    w: 0.9
+  -
+    type: qrcode
+    url: https://basemar.lol/quantum-taco-bell-labs/
+    x: 1.15
+    y: 0.25
+    w: 1
+  -
+    type: text
+    text: www.basemar.lol
+    font: Arial
+    font_weight: bold
+    textBaseline: alphabetic
+    textAlign: center
+    x: 1.7
+    y: 4
+    font_size: 0.3
+    color: black
+  -
+    type: qrcode
+    url: https://basemar.lol/
+    x: 1.15
+    y: 4.25
+    w: 1.1    

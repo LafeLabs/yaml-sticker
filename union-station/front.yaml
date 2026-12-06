@@ -1,0 +1,53 @@
+width: 4
+height: 6
+units: inches
+medium: plastic credit card
+dpi: 300
+orientation: landscape
+backgroundColor: 'white'
+objects:
+  -
+    type: text
+    text: UNION STATION
+    font: Arial
+    font_weight: bold
+    textBaseline: alphabetic
+    textAlign: center
+    x: 1.7
+    y: 1.5
+    font_size: 0.15
+    color: black
+  -
+    type: text
+    text: self replicating media
+    font: Arial
+    font_weight: bold
+    textBaseline: alphabetic
+    textAlign: center
+    x: 2
+    y: 1.8
+    font_size: 0.25
+    color: black
+  -
+    type: qrcode
+    url: https://basemar.lol/quantum-taco-bell-labs/
+    x: 1.15
+    y: 0.25
+    w: 1
+  -
+    type: text
+    text: www.unionstation.lol
+    font: Arial
+    font_weight: bold
+    textBaseline: alphabetic
+    textAlign: center
+    x: 1.7
+    y: 4
+    font_size: 0.3
+    color: black
+  -
+    type: qrcode
+    url: https://unionstation.lol/
+    x: 1.15
+    y: 4.25
+    w: 1.1    

@@ -1,0 +1,28 @@
+{
+    "php": "https://raw.githubusercontent.com/LafeLabs/beckynet.art/refs/heads/main/spore.php",
+    "json": "https://raw.githubusercontent.com/LafeLabs/beckynet.art/refs/heads/main/spore.json",
+    "files": [
+        "index.html",
+        "front.yaml",
+        "back.yaml",
+        "editor.html",
+        "qrcode.html",
+        "branch.html",
+        "delete-file.html",
+        "delete-branch.html",
+        "readme.html",
+        "README.md",
+        "php.js",
+        "geometron.js",
+        "tarot.js",
+        "create-branch.php",
+        "delete-branch.php",
+        "delete-file.php",
+        "list-branches.php",
+        "list-files.php",
+        "load-file.php",
+        "save-file.php",
+        "spore.php",
+        "spore.json"
+    ]
+}
