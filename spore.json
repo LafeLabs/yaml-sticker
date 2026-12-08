@@ -1,6 +1,6 @@
 {
-    "php": "https://raw.githubusercontent.com/LafeLabs/beckynet.art/refs/heads/main/spore.php",
-    "json": "https://raw.githubusercontent.com/LafeLabs/beckynet.art/refs/heads/main/spore.json",
+    "php": "https://raw.githubusercontent.com/LafeLabs/yaml-sticker/refs/heads/main/spore.php",
+    "json": "https://raw.githubusercontent.com/LafeLabs/yaml-sticker/refs/heads/main/spore.json",
     "files": [
         "index.html",
         "front.yaml",
